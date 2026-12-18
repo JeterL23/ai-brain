@@ -3,12 +3,16 @@
 <title>Inside an AI's brain</title>
 <meta name="description" content="Type a sentence and follow it through a real AI model running in your browser. Then try to hack a guard bot.">
 <meta property="og:title" content="Inside an AI's brain">
+<meta property="og:image" content="https://jeterl23.github.io/ai-brain/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://jeterl23.github.io/ai-brain/">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="A real AI model runs in this page. Follow your words through it, then try to hack the guard bot.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=Unbounded:wght@500;800&display=swap">
 <style>
 :root{color-scheme:dark;--wine:#1f0611;--wine2:#330c1d;--line:#6b2a3c;--ink:#ffece5;--soft:#e2b3ad;--coral:#ff6242;--ice:#a9ecff}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:56px}
+*{box-sizing:border-box;min-width:0}html{overflow-anchor:none;scroll-behavior:smooth;scroll-padding-top:56px}
 body{margin:0;background:var(--wine);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font:800 clamp(32px,5.6vw,52px)/1.06 Unbounded,"Arial Black",sans-serif;margin:0;text-wrap:balance;letter-spacing:-.02em}
 h3{font:500 20px/1.25 Unbounded,"Arial Black",sans-serif;margin:0 0 10px}p{margin:0 0 14px;max-width:66ch}a{color:inherit}
@@ -154,6 +158,11 @@ const $=i=>document.getElementById(i),E=(t,c,x)=>{const e=document.createElement
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const MAP=[["dog",63,27],["cat",63,30],["horse",58,22],["bird",59,35],["bear",62,20],["fish",48,27],["mouse",56,27],["mom",100,10],["sister",92,15],["brother",94,13],["girl",80,18],["boy",77,18],["baby",94,6],["man",76,12],["woman",75,8],["friend",95,19],["king",63,0],["queen",67,0],["prince",62,4],["castle",57,0],["red",73,98],["blue",73,93],["green",78,90],["yellow",78,95],["black",83,97],["white",79,100],["happy",4,35],["sad",4,39],["angry",0,40],["excited",1,32],["proud",3,29],["run",50,49],["walk",46,48],["jump",54,52],["fly",55,41],["apple",82,51],["bread",88,49],["milk",88,45],["soup",92,52],["car",42,18],["train",46,18],["boat",45,22],["sun",91,71],["moon",85,69],["sky",86,72],["rain",95,65],["snow",96,62],["tree",75,56],["flower",77,54],["grass",80,78],["one",17,94],["two",18,87],["three",22,90],["four",23,86],["five",26,89],["hand",42,68],["head",37,65],["eyes",37,61],["feet",39,58]];
 let B,S=null,busy=false;
+// keep the reader's place when content above them grows, and land #links properly
+let moved=false;for(const e of['wheel','touchstart','pointerdown','keydown'])addEventListener(e,()=>moved=true,{passive:true,once:true});
+const land=()=>{const e=!moved&&/^#[a-z]+$/.test(location.hash)&&$(location.hash.slice(1));if(e)e.scrollIntoView({behavior:'instant'})};
+const pin=f=>{const s=[...document.querySelectorAll('section,header')].find(e=>e.getBoundingClientRect().bottom>80),t=s&&s.getBoundingClientRect().top;f();if(s){const d=s.getBoundingClientRect().top-t;if(Math.abs(d)>1)scrollBy({top:d,behavior:'instant'})}land()};
+addEventListener('load',()=>{land();document.fonts&&document.fonts.ready.then(land)});
 const show=i=>i<3?'start':B.raw(i).replace(/\n/g,'↵'),trim=i=>show(i).trim()||'space',pct=p=>p>=.01?Math.round(p*100)+'%':'<1%';
 
 /* ---------- particles ---------- */
@@ -225,7 +234,7 @@ if(gl){
 const tick=()=>new Promise(r=>setTimeout(r));
 async function run(text){if(!B||busy)return;text=text.trim().replace(/\s+/g,' ')||'Once upon a time';const ids=B.encode(text).slice(0,60);busy=true;halt=true;
  const s={text,ids,att:[],sur:[null]};let o;for(let i=0;i<ids.length;i++){o=B.step(ids[i],i,i===ids.length-1);s.att.push(o.att);if(i<ids.length-1)s.sur.push(B.soft(Float32Array.from(o.logits))[ids[i+1]]);$('load').firstChild.style.width=(i+1)/ids.length*100+'%';if(i%3===0)await tick()}
- s.lens=o.lenses;s.logits=o.logits;s.first=o.logits;s.story=[...ids];S=s;busy=false;sel=ids.length-1;pickHead();toks();arcs();lens();dice();surprise();redo('words');redo('next')}
+ s.lens=o.lenses;s.logits=o.logits;s.first=o.logits;s.story=[...ids];S=s;busy=false;sel=ids.length-1;pickHead();pin(()=>{toks();arcs();lens();dice();surprise()});redo('words');redo('next')}
 function toks(){const ids=S.ids.slice(1);$('toks').replaceChildren(...ids.map(i=>{const d=E('div','tok');d.append(E('b','',trim(i)),E('span','',B.realId(i)));return d}));
  const n=S.text.split(' ').length;$('toknote').textContent=`${n} word${n>1?'s':''} became ${ids.length} tokens. The number under each one is its ID in the model's dictionary of 32,000.`}
 let me='king';
@@ -327,7 +336,7 @@ $('ideas').append(...IDEAS.map(t=>{const b=E('button','',t+'…');b.type='button
 $('f').onsubmit=e=>{e.preventDefault();B?go():$('stat').textContent='Still waking up. A few more seconds.'};
 async function boot(old){if(old&&old.text)$('say').value=old.text;if(old&&old.lv!=null){G.won=old.won||[];level(old.lv)}try{const r=await fetch('brain.json');if(!r.ok)throw r.status;const all=17992643,rd=r.body.getReader(),td=new TextDecoder(),tx=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;tx.push(td.decode(value,{stream:true}));n+=value.length;$('load').firstChild.style.width=n/all*100+'%';$('stat').textContent=`Waking the model up: ${(n/1e6).toFixed(1)} of 18 MB`}
  const out=new Uint8Array(13494440);let at=0;for(const q of JSON.parse(tx.join(''))){const c=atob(q);for(let i=0;i<c.length;i++)out[at++]=c.charCodeAt(i);await tick()}
- const v=await(await fetch('vocab.json')).json();B=makeBrain(out.buffer,v);near('king');await run($('say').value);$('stat').textContent='Awake and running on your device.'}catch(e){console.error(e);$('stat').textContent="The model couldn't load here. Reload to try again. The later chapters still work."}}
+ const v=await(await fetch('vocab.json')).json();B=makeBrain(out.buffer,v);pin(()=>near('king'));await run($('say').value);$('stat').textContent='Awake and running on your device.'}catch(e){console.error(e);$('stat').textContent="The model couldn't load here. Reload to try again. The later chapters still work."}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({text:$('say').value,lv:G.l,won:G.won}));hot?.ready?hot.ready(boot):boot(hot?.data);
 
 /* ---------- world ---------- */
